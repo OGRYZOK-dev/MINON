@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  username      String    @unique
+  name          String
+  passwordHash  String
+  role          Role      @default(USER)
+  tierId        String?
+  tier          Tier?     @relation(fields: [tierId], references: [id])
+  miCoinBalance Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  chats         Chat[]
+}
+
+enum Role {
+  USER
+  SUPPORT
+  MODERATOR
+  SUPERADMIN
+}
+
+model Tier {
+  id            String    @id @default(cuid())
+  name          String
+  color         String?
+  modelsAllowed String[]  // Array of model identifiers
+  resetInterval Int       // in seconds
+  requestLimit  Int
+  priceInMiCoin Int?
+  users         User[]
+}
+
+model Chat {
+  id        String    @id @default(cuid())
+  title     String    // Auto-generated from first message
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  messages  Message[]
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  role      String   // "user" or "assistant"
+  content   String
+  modelUsed String?  // ID of the model used to generate this response
+  createdAt DateTime @default(now())
+}
